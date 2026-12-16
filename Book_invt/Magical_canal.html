@@ -246,6 +246,22 @@ main::-webkit-scrollbar { display:none; }
   .scene-slide .countdown div { padding:.5rem .15rem; }
   .scene-slide .timeline li { padding:.65rem .25rem; }
 }
+
+.scene-slide footer .studio-credit { text-decoration:none; font-weight:700; }
+.scene-slide footer .studio-credit small { font-weight:700; text-transform:none; letter-spacing:.07em; }
+.scene-slide footer .studio-credit u { text-underline-offset:.2em; }
+.rsvp-dialog { width:min(100%,35rem); }
+.rsvp-dialog .dialog-bar { position:sticky; top:0; background:var(--paper); z-index:1; }
+.rsvp-dialog fieldset { min-width:0; margin:.5rem 0; border:1px solid #b7935d88; }
+.rsvp-dialog input:not([type="radio"]),.rsvp-dialog textarea { width:100%; font:inherit; padding:.4rem; }
+.rsvp-dialog label:has(textarea) { display:grid; }
+.rsvp-attendance,.rsvp-buttons { display:flex; gap:.65rem; flex-wrap:wrap; align-items:center; margin-top:.4rem; }
+.rsvp-attendance label { display:inline-flex; gap:.25rem; align-items:center; }
+.rsvp-dots { color:var(--wine); }
+@media(max-width:680px) { .rsvp-dialog { width:100%; height:100%; max-width:none; max-height:none; margin:0; } }
+
+#story:not(.story-open) { overflow:hidden; touch-action:none; }
+body:not(.invitation-open) .story-controls { visibility:hidden; }
 </style>
 </head>
 <body>
@@ -313,14 +329,12 @@ main::-webkit-scrollbar { display:none; }
 </div><div class="slide scene-slide" data-chapter="RSVP" style="--scene-art:url(https://raw.githubusercontent.com/cardiastudios/Tempo/refs/heads/main/media/gd_camal/rsvp.webp)"><section class="chapter dark rsvp-section" id="reply">
   <h2>Kindly reply</h2>
   <p id="deadline"></p>
-  <a class="button" id="rsvp-link" hidden>Open RSVP</a>
-  <button class="button" id="rsvp-preview" type="button" hidden>Preview RSVP</button>
+  <button class="button" id="open-rsvp" type="button">Open RSVP</button>
 <footer>
   <p data-copy="closing"></p>
   <a href="#" aria-label="Back to cover">↑</a>
   <a class="studio-credit" href="https://www.instagram.com/cardiastudios/" target="_blank" rel="noopener noreferrer">
-  <small>Cardia Studios</small>
-  <span class="external-icon" aria-hidden="true">↗</span>
+  <small>Powered by <u>Cardia Studios</u></small>
 </a>
 </footer></section></div></main>
 
@@ -339,20 +353,15 @@ main::-webkit-scrollbar { display:none; }
     <button class="gallery-control" id="next" aria-label="Next image">›</button>
   </div>
 </dialog>
-<dialog id="rsvp-dialog" aria-labelledby="rsvp-title">
-  <div class="dialog-bar"><h2 id="rsvp-title">RSVP preview</h2><form method="dialog"><button class="dialog-close" aria-label="Close RSVP">×</button></form></div>
-  <p>Preview only. Responses are not sent.</p>
-  <form class="rsvp-form" id="rsvp-form">
-    <label>Guest name<input name="guest" autocomplete="name" required></label>
-    <label>Attendance<select name="attendance" required><option value="">Choose an option</option><option>Joyfully accepts</option><option>Regretfully declines</option></select></label>
-    <label>Message <textarea rows="3" name="message"></textarea></label>
-    <button class="button">Preview reply</button>
-    <p id="reply-status" role="status"></p>
-  </form>
+<dialog class="rsvp-dialog" id="rsvp-dialog" aria-labelledby="rsvp-title">
+  <div class="dialog-bar"><h2 id="rsvp-title">RSVP</h2><form method="dialog"><button class="dialog-close" aria-label="Close RSVP">×</button></form></div>
+  <p id="rsvp-dialog-deadline"></p>
+  <div id="rsvp-content"></div>
 </dialog>
 
 <script>
 /* Edit this block for each couple. The values below are sample wedding details. */
+const RSVP_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbzSs_cUnM9Su_Q5Z4fFMWFV5JKVJqF6l_NG_ulTrkpP39ncxUoG8snT5iR4ixZ78RB-/exec";
 const wedding = {
   names: ["Élise", "Gabriel"],
   ceremonyStart: "2027-06-19T16:30:00+02:00",
@@ -375,7 +384,7 @@ const wedding = {
   ],
   giftMessage: "Your presence is the greatest gift. If you wish to contribute, please use one of the accounts below.",
   accounts: [["Whish Money", "xxxxx"], ["Bank account", "xxxx"]],
-  rsvp: {deadline:"15 May 2027", url:""},
+  rsvp: {deadline:"15 May 2027", endpoint:RSVP_SCRIPT_URL, event:"", maxGuests:20},
   closing: "With love, Élise & Gabriel"
 };
 
@@ -500,24 +509,148 @@ for (const [name, value] of wedding.accounts) {
   by("accounts").append(account);
 }
 by("deadline").textContent = "Please respond by " + wedding.rsvp.deadline + ".";
-if (wedding.rsvp.url) {
-  const rsvpLink = by("rsvp-link");
-  rsvpLink.href = wedding.rsvp.url;
-  rsvpLink.hidden = false;
-} else {
-  by("rsvp-preview").hidden = false;
-  by("rsvp-preview").addEventListener("click", () => by("rsvp-dialog").showModal());
-  by("rsvp-form").addEventListener("submit", event => {
-    event.preventDefault();
-    by("reply-status").textContent = "Preview complete. Your reply was not sent.";
-  });
-}
+
+const config = wedding;
+const couple = wedding.names.join(" & ");
+const query = new URLSearchParams(location.search);
+const ui = {
+  invalid:"The RSVP endpoint is unavailable. Please contact the couple.",
+  previewed:"RSVP preview complete. No response was sent.",
+  demo:"Demo mode. No response leaves this page."
+};
+  const raw=query.get("guests")||"";
+  const named=[...new Set([raw,...["guest","invite","group","name","to"].map(k=>query.get(k)||"")]
+    .flatMap(x=>x.split(/[|,;\n]/)).map(x=>x.trim()).filter(x=>x&&!/^\d+$/.test(x)))];
+  const requested=parseInt(query.get("limit")||(/^\d+$/.test(raw)?raw:"")||
+    query.get("guestCount")||query.get("count")||String(named.length||1),10);
+  const guestLimit=Math.min(Math.max(1,config.rsvp.maxGuests||1),Math.max(1,requested||1),20);
+  function node(tag,text,cls){
+    const n=document.createElement(tag);
+    if(text)n.textContent=text;
+    if(cls)n.className=cls;
+    return n;
+  }
+  function addressUrl(url){
+    if(!url)return null;
+    try{const u=new URL(url,document.baseURI);return ["http:","https:"].includes(u.protocol)?u:null;}
+    catch{return null;}
+  }
+
+  function sendToSheet(endpoint, payload){
+    // Match Strasbourg's URL-encoded form POST into a hidden iframe.
+    let frame=by("sheet-frame");
+    if(!frame){
+      frame=node("iframe");frame.name=frame.id="sheet-frame";frame.hidden=true;frame.title="RSVP submission";
+      document.body.append(frame);
+    }
+    const submission=node("form");
+    submission.method="POST";submission.enctype="application/x-www-form-urlencoded";
+    submission.target=frame.name;submission.action=endpoint.href;submission.hidden=true;
+    for(const [key,value] of Object.entries(payload)){
+      const field=node("input");field.type="hidden";field.name=key;field.value=String(value);submission.append(field);
+    }
+    document.body.append(submission);submission.submit();
+    setTimeout(()=>submission.remove(),1500);
+  }
+  const rsvpState={step:1,message:"",result:null,sending:false};
+  const guests=Array.from({length:guestLimit},(_,i)=>({name:named[i]||"",locked:!!named[i],attending:"Yes",slot:"Guest "+(i+1)}));
+  const guestNames=names=>names.length===2?names.join(" and "):names.length>2?names.slice(0,-1).join(", ")+" and "+names[names.length-1]:names[0]||"Guest";
+
+  function rsvp(){
+    const body=node("div","","guest-rsvp");
+    function render(){
+      const count=()=>guests.filter(g=>g.name.trim()&&g.attending==="Yes").length;
+      body.replaceChildren();
+      if(rsvpState.result){
+        const result=rsvpState.result;
+        const status=node("p",result.sent?"Thank you, "+result.name+"! Your RSVP was sent for "+result.count+" "+(result.count===1?"guest":"guests")+".": "Thank you, "+result.name+"! "+ui.previewed,"form-status");
+        status.setAttribute("role","status");body.append(status);return;
+      }
+      const dots=node("p",rsvpState.step===1?"● ○":"○ ●","rsvp-dots");
+      dots.setAttribute("aria-hidden","true");body.append(dots);
+      function button(label,action){
+        const b=node("button",label,"button");b.type="button";b.addEventListener("click",action);return b;
+      }
+      if(rsvpState.step===1){
+        body.append(node("h3",named.length?guestNames(guests.filter(g=>g.locked).map(g=>g.name)):"Dear Guest","rsvp-greeting"));
+        const list=node("div","","rsvp-guest-list");
+        const total=node("p","Number of attending guests: "+count(),"form-status");
+        total.setAttribute("aria-live","polite");
+        const error=node("p","","form-status");error.setAttribute("role","alert");
+        guests.forEach((guest,i)=>{
+          const field=node("fieldset"),legend=node("legend",guest.locked?guest.name:guest.slot);
+          const name=node("input");name.value=guest.name;name.readOnly=guest.locked;name.placeholder="Enter name";
+          name.setAttribute("aria-label",guest.slot+" name");
+          const row=node("div","","rsvp-attendance");row.append(node("span","Attending?"));
+          for(const answer of ["Yes","No"]){
+            const l=node("label"),radio=node("input");radio.type="radio";radio.name="attending-"+i;radio.value=answer;radio.checked=guest.attending===answer;
+            radio.addEventListener("change",()=>{
+              const keepScrollTop=list.scrollTop;
+              guest.attending=answer;guest.manual=true;total.textContent="Number of attending guests: "+count();
+              requestAnimationFrame(()=>{list.scrollTop=keepScrollTop;});
+            });
+            l.append(radio,node("span",answer));row.append(l);
+          }
+          name.addEventListener("input",()=>{
+            const hasName=!!guest.name.trim();guest.name=name.value;
+            if(!hasName&&guest.name.trim()&&!guest.manual){
+              guest.attending="Yes";row.querySelector('input[value="Yes"]').checked=true;
+            }
+            total.textContent="Number of attending guests: "+count();error.textContent="";
+          });
+          field.append(legend,name,row);list.append(field);
+        });
+        body.append(list,total,error,button("Continue →",()=>{
+          if(!guests.some(g=>g.name.trim())){error.textContent="Please enter at least one guest name.";return;}
+          guests.filter(g=>!g.name.trim()).forEach(g=>{g.attending="No";});
+          rsvpState.step=2;render();body.querySelector("textarea").focus();
+        }));
+        return;
+      }
+      const label=node("label","Leave a loving message (optional)"),message=node("textarea");
+      message.rows=4;message.placeholder="Share a lovely wish for "+couple+"…";message.value=rsvpState.message;
+      message.addEventListener("input",()=>{rsvpState.message=message.value;});label.append(message);
+      const controls=node("div","","rsvp-buttons"),error=node("p","","form-status");
+      error.setAttribute("role","alert");
+      const back=button("Back",()=>{rsvpState.step=1;render();});
+      const send=button(rsvpState.sending?ui.sending||"Sending…":"Send ✦",()=>{
+        const url=addressUrl(config.rsvp.endpoint);
+        if(config.rsvp.endpoint&&(!url||url.protocol!=="https:")){error.textContent=ui.invalid;return;}
+        const people=guests.filter(g=>g.name.trim());
+        const yes=people.filter(g=>g.attending==="Yes"),no=people.filter(g=>g.attending==="No");
+        const name=guestNames(people.map(g=>g.name.trim()));
+        const size=yes.length;
+        rsvpState.sending=true;send.disabled=back.disabled=true;send.textContent="Sending…";
+        try{if(url)sendToSheet(url,{
+          guest_name:name,guest_count:size,
+          attending_guests:yes.map(g=>g.name.trim()).join(", "),
+          not_attending_guests:no.map(g=>g.name.trim()).join(", "),
+          individual_responses:people.map(g=>g.slot+" - "+g.name.trim()+": "+g.attending).join("\n"),
+          message:rsvpState.message.trim(),event:config.rsvp.event||couple,page_url:location.href,submitted_at:new Date().toISOString()
+        });}catch{
+          rsvpState.sending=false;send.disabled=back.disabled=false;send.textContent="Send ✦";error.textContent=ui.invalid;return;
+        }
+        setTimeout(()=>{rsvpState.result={name,count:size,sent:!!url};rsvpState.sending=false;
+          const visible=document.querySelector(".rsvp-dialog .guest-rsvp");if(visible)visible.replaceWith(rsvp());},700);
+      });
+      send.disabled=back.disabled=rsvpState.sending;controls.append(back,send);
+      body.append(label,controls,error);
+      if(!config.rsvp.endpoint)body.append(node("p",ui.demo,"form-status"));
+    }
+    render();return body;
+  }
+
+by("rsvp-dialog-deadline").textContent = by("deadline").textContent;
+by("open-rsvp").addEventListener("click",()=>{
+  by("rsvp-content").replaceChildren(rsvp());
+  by("rsvp-dialog").showModal();
+});
 const story = by("story");
 const slides = [...story.querySelectorAll(".slide")];
 const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
 const indexInView = () => Math.round(story.scrollLeft / story.clientWidth);
 function goToSlide(index) {
-  if(story.inert)return;
+  if(story.inert || !story.classList.contains('story-open'))return;
   const slide = slides[Math.max(0, Math.min(index, slides.length - 1))];
   story.scrollTo({left:slide.offsetLeft, behavior:reducedMotion.matches ? "instant" : "smooth"});
 }
@@ -590,7 +723,7 @@ async function loadArtwork() {
     return;
   }
   loader.hidden = true;
-  story.inert = controls.inert = false;
+  story.inert = false;
 }
 retry.addEventListener("click", loadArtwork);
 loadArtwork();
@@ -604,6 +737,9 @@ function playMusic() {
   music.play().catch(() => { sound.textContent = "Play music"; });
 }
 document.querySelector(".cover-link").addEventListener("click", () => {
+  story.classList.add("story-open");
+  document.body.classList.add("invitation-open");
+  controls.inert = false;
   sound.hidden = false;
   playMusic();
 });
