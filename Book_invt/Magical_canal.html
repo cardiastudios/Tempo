@@ -228,12 +228,23 @@ main::-webkit-scrollbar { display:none; }
   border:1px solid currentColor; border-radius:2px; font: .7rem/1 system-ui,sans-serif;
 }
 @media (max-width:767px) {
-  .slide.scene-slide { justify-content:flex-start; padding-top:clamp(9rem,28svh,17rem); }
+  main { height:100dvh; }
+  .slide.scene-slide {
+    justify-content:safe center;
+    padding-top:max(.5rem, env(safe-area-inset-top));
+    padding-bottom:calc(5rem + env(safe-area-inset-bottom));
+  }
+  .scene-slide .chapter,.scene-slide .letter {
+    flex:0 0 auto;
+    max-height:100%;
+    overflow-y:auto;
+    overscroll-behavior-y:contain;
+  }
   .scene-slide::before {
     background:linear-gradient(transparent 22%,#18293455 68%,#18293480),var(--scene-art) center top/cover;
   }
   .scene-slide .chapter,.scene-slide .letter {
-    width:calc(100% - 1.4rem); margin:.15rem auto 1rem;
+    width:calc(100% - 1.4rem); margin:0 auto;
     padding:1rem clamp(.8rem,4vw,1.25rem) 1.15rem;
     background:#fbf2e2b3; border-radius:12px;
     box-shadow:0 8px 28px #142b3b55;
@@ -242,7 +253,7 @@ main::-webkit-scrollbar { display:none; }
   #invitation h1 { font-size:clamp(2.15rem,10vw,3.1rem); }
   .scene-slide p { font-size:1rem; line-height:1.45; }
   .scene-slide .eyebrow { font-size:.68rem; line-height:1.4; }
-  .scene-slide .calendar { max-width:16rem; gap:.1rem; }
+  .scene-slide .calendar { width:min(100%,16rem, 43svh); gap:.1rem; }
   .scene-slide .countdown div { padding:.5rem .15rem; }
   .scene-slide .timeline li { padding:.65rem .25rem; }
 }
@@ -262,6 +273,25 @@ main::-webkit-scrollbar { display:none; }
 
 #story:not(.story-open) { overflow:hidden; touch-action:none; }
 body:not(.invitation-open) .story-controls { visibility:hidden; }
+
+@media (max-width:767px) and (max-height:650px) {
+  .scene-slide .date-section { padding-block:.65rem; }
+  .scene-slide .date-section h2 { margin-top:0; }
+  .scene-slide .date-section > p { margin-top:.35rem; }
+  .scene-slide .date-section .calendar { margin-block:.35rem; }
+  .scene-slide .date-section .countdown { margin-top:.4rem; }
+}
+.story-controls > #story-prev,.story-controls > #story-next {
+  position:fixed; top:50%; transform:translateY(-50%);
+  width:44px; height:44px; padding:0; border-radius:50%;
+  border:1px solid #dfbd83; background:#233844ed; color:#fff3da;
+  font-size:1.15rem; z-index:1;
+}
+#story-prev { left:max(3px,env(safe-area-inset-left)); }
+#story-next { right:max(3px,env(safe-area-inset-right)); }
+@media(max-width:767px) {
+  .scene-slide .chapter,.scene-slide .letter { padding-inline:max(2.35rem, calc(env(safe-area-inset-left) + 2.35rem), calc(env(safe-area-inset-right) + 2.35rem)); }
+}
 </style>
 </head>
 <body>
