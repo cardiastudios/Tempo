@@ -292,6 +292,31 @@ body:not(.invitation-open) .story-controls { visibility:hidden; }
 @media(max-width:767px) {
   .scene-slide .chapter,.scene-slide .letter { padding-inline:max(2.35rem, calc(env(safe-area-inset-left) + 2.35rem), calc(env(safe-area-inset-right) + 2.35rem)); }
 }
+.story-controls {
+  padding:0; border:0; background:transparent; pointer-events:none;
+  bottom:max(.55rem, env(safe-area-inset-bottom));
+}
+.story-progress {
+  pointer-events:auto; background:#203649;
+  border-radius:999px; padding:.18rem clamp(.65rem,3vw,1rem);
+  box-shadow:0 3px 12px #162b3a36;
+}
+.story-progress button { min-width:clamp(23px,5.55vw,30px); padding:0; }
+.story-progress button::before {
+  box-sizing:border-box; width:11px; height:11px; background:#fffcf6; border:0;
+}
+.story-progress button[aria-current]::before { background:#fffcf6; box-shadow:0 0 0 2px #203649,0 0 0 3px #e7c687; }
+.story-status { position:absolute; width:1px; min-width:0; height:1px; overflow:hidden; clip-path:inset(50%); }
+.story-controls > #story-prev,.story-controls > #story-next {
+  pointer-events:auto; display:grid; place-items:center;
+  background:transparent; border:0; color:#fffaf0; font-size:0; filter:drop-shadow(0 1px 2px #142837);
+}
+.story-controls > #story-prev::before,.story-controls > #story-next::before {
+  content:""; width:11px; height:11px;
+  border:solid currentColor; border-width:4px 4px 0 0; border-radius:2px;
+}
+#story-next::before { transform:translateX(-2px) rotate(45deg); }
+#story-prev::before { transform:translateX(2px) rotate(-135deg); }
 </style>
 </head>
 <body>
