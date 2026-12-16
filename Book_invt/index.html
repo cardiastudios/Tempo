@@ -199,7 +199,7 @@ main::-webkit-scrollbar { display:none; }
 .story-status { min-width:4.8rem; text-align:center; font:.7rem system-ui,sans-serif; }
 @media (min-width:760px) {
   .cover.slide .cover-art { object-fit:contain; }
-  .cover.slide::after { content:""; position:absolute; inset:0; z-index:-3; background:linear-gradient(#24384480,#243844c9),url("canal.jpg") center 55%/cover; }
+  .cover.slide::after { content:""; position:absolute; inset:0; z-index:-3; background:linear-gradient(#24384480,#243844c9),url("https://raw.githubusercontent.com/cardiastudios/Tempo/refs/heads/main/media/gd_camal/canal.jpg") center 55%/cover; }
   .cover.slide .cover-copy { justify-self:start; margin:auto 0 auto 5vw; align-self:center; width:min(35vw,32rem); padding:2rem 1rem; }
 }
 .cover.slide::before { background:linear-gradient(transparent 75%,#15262b60); }
@@ -219,10 +219,10 @@ main::-webkit-scrollbar { display:none; }
 <main id="story" aria-label="Wedding invitation slides">
 <header class="cover slide" data-chapter="Cover">
   <a class="cover-link" href="#invitation">Open invitation <span aria-hidden="true">→</span></a>
-  <img class="cover-art" src="canal.jpg" width="736" height="1308" alt="Red sailboat on a watercolor canal with lantern-lit houses" fetchpriority="high">
+  <img class="cover-art" src="https://raw.githubusercontent.com/cardiastudios/Tempo/refs/heads/main/media/gd_camal/canal.jpg" width="736" height="1308" alt="Red sailboat on a watercolor canal with lantern-lit houses" fetchpriority="high">
 </header>
 
-<div class="slide scene-slide" data-chapter="Invitation" style="--scene-art:url(couple.webp)"><section class="letter" id="invitation">
+<div class="slide scene-slide" data-chapter="Invitation" style="--scene-art:url(https://raw.githubusercontent.com/cardiastudios/Tempo/refs/heads/main/media/gd_camal/couple.webp)"><section class="letter" id="invitation">
   <span class="gold-star" aria-hidden="true">✦</span>
   <p class="eyebrow">Together with their families</p>
   <h1 id="couple"></h1>
@@ -233,7 +233,7 @@ main::-webkit-scrollbar { display:none; }
   </nav>
 </section>
 
-</div><div class="slide scene-slide" data-chapter="Wedding date" style="--scene-art:url(date.webp)"><section class="chapter date-section" aria-labelledby="date-heading">
+</div><div class="slide scene-slide" data-chapter="Wedding date" style="--scene-art:url(https://raw.githubusercontent.com/cardiastudios/Tempo/refs/heads/main/media/gd_camal/date.webp)"><section class="chapter date-section" aria-labelledby="date-heading">
   <h2 id="date-heading">Save the date</h2>
   <p data-copy="dateLabel"></p>
   <p class="eyebrow" id="calendar-month"></p>
@@ -246,31 +246,31 @@ main::-webkit-scrollbar { display:none; }
   </div>
 </section>
 
-</div><div class="slide scene-slide" data-chapter="Programme" style="--scene-art:url(programme.webp)"><section class="chapter dark" id="programme">
+</div><div class="slide scene-slide" data-chapter="Programme" style="--scene-art:url(https://raw.githubusercontent.com/cardiastudios/Tempo/refs/heads/main/media/gd_camal/programme.webp)"><section class="chapter dark" id="programme">
   <span class="gold-star" aria-hidden="true">✦</span>
   <h2>Wedding programme</h2>
   <ol class="timeline" id="events"></ol>
 </section>
 
-</div><div class="slide scene-slide" data-chapter="Venues" style="--scene-art:url(reception.webp)"><section class="chapter" id="venues">
+</div><div class="slide scene-slide" data-chapter="Venues" style="--scene-art:url(https://raw.githubusercontent.com/cardiastudios/Tempo/refs/heads/main/media/gd_camal/reception.webp)"><section class="chapter" id="venues">
   <h2>Ceremony &amp; reception</h2>
   <div class="venue-grid" id="venue-list"></div>
 </section>
 
-</div><div class="slide scene-slide" data-chapter="Album" style="--scene-art:url(album.webp)"><section class="chapter album-section" id="album">
+</div><div class="slide scene-slide" data-chapter="Album" style="--scene-art:url(https://raw.githubusercontent.com/cardiastudios/Tempo/refs/heads/main/media/gd_camal/album.webp)"><section class="chapter album-section" id="album">
   <h2>Our album</h2>
   <div class="album-mosaic" id="album-preview"></div>
   <button class="button" id="open-album" type="button">Open album</button>
 </section>
 
-</div><div class="slide scene-slide" data-chapter="Gift registry" style="--scene-art:url(gifts.webp)"><section class="chapter" id="gifts">
+</div><div class="slide scene-slide" data-chapter="Gift registry" style="--scene-art:url(https://raw.githubusercontent.com/cardiastudios/Tempo/refs/heads/main/media/gd_camal/gifts.webp)"><section class="chapter" id="gifts">
   <span class="gold-star" aria-hidden="true">✦</span>
   <h2>Gift registry</h2>
   <p data-copy="giftMessage"></p>
   <dl class="gift-accounts" id="accounts"></dl>
 </section>
 
-</div><div class="slide scene-slide" data-chapter="RSVP" style="--scene-art:url(rsvp.webp)"><section class="chapter dark rsvp-section" id="reply">
+</div><div class="slide scene-slide" data-chapter="RSVP" style="--scene-art:url(https://raw.githubusercontent.com/cardiastudios/Tempo/refs/heads/main/media/gd_camal/rsvp.webp)"><section class="chapter dark rsvp-section" id="reply">
   <h2>Kindly reply</h2>
   <p id="deadline"></p>
   <a class="button" id="rsvp-link" hidden>Open RSVP</a>
@@ -327,8 +327,8 @@ const wedding = {
     {kind:"Reception", name:"The Lantern Room", time:"19:30", address:"Petite France, Strasbourg", mapUrl:"https://www.google.com/maps/search/?api=1&query=Petite+France+Strasbourg"}
   ],
   album: [
-    {src:"couple.webp", alt:"Illustrated couple on a lantern-lit stone bridge"},
-    {src:"reception.webp", alt:"Illustrated canal-side wedding dinner"}
+    {src:"https://raw.githubusercontent.com/cardiastudios/Tempo/refs/heads/main/media/gd_camal/couple.webp", alt:"Illustrated couple on a lantern-lit stone bridge"},
+    {src:"https://raw.githubusercontent.com/cardiastudios/Tempo/refs/heads/main/media/gd_camal/reception.webp", alt:"Illustrated canal-side wedding dinner"}
   ],
   giftMessage: "Your presence is the greatest gift. If you wish to contribute, please use one of the accounts below.",
   accounts: [["Whish Money", "xxxxx"], ["Bank account", "xxxx"]],
