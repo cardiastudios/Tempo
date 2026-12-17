@@ -13,10 +13,12 @@
 *{box-sizing:border-box}
 [hidden]{display:none!important}
 body{margin:0;background:var(--night);color:var(--ink);font:500 19px/1.4 var(--serif)}
-#c{position:fixed;inset:0;width:100%;height:100%;display:block}
+#c{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+html{overscroll-behavior-y:none}
+#track{touch-action:pan-y}
 body.locked{overflow:hidden}
 .p{position:fixed;left:50%;top:calc(env(safe-area-inset-top,0px) + 3vh);width:min(340px,calc(100% - 32px));max-height:calc(100% - 3vh - 62px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px));overflow-y:auto;text-align:center;
-background:rgb(248 242 230/.92);border:1px solid rgb(190 148 70/.55);border-radius:165px 165px 6px 6px;padding:40px 18px 18px;box-shadow:0 10px 40px rgb(20 15 30/.28);
+background:rgb(248 242 230/.68);border:1px solid rgb(190 148 70/.55);border-radius:165px 165px 6px 6px;padding:40px 18px 18px;box-shadow:0 10px 40px rgb(20 15 30/.28);
 opacity:0;visibility:hidden;transform:translate(-50%,12px);transition:opacity .6s,transform .6s,visibility .6s;scrollbar-width:thin}
 .p.on{opacity:1;visibility:visible;transform:translate(-50%,0)}
 .p h2{font:400 40px/1.05 var(--script);color:var(--red);margin:0 0 8px;text-wrap:balance}
@@ -182,8 +184,9 @@ const wedding = {
     {kind:"Reception", name:"The Lantern Room", time:"19:00", address:"Petite France, Strasbourg", mapUrl:"https://www.google.com/maps/search/?api=1&query=Petite+France+Strasbourg"}
   ],
   album: [
-    {src:"https://raw.githubusercontent.com/cardiastudios/Tempo/refs/heads/main/media/gd_camal/couple.webp", alt:"Illustrated couple on a lantern-lit stone bridge"},
-    {src:"https://raw.githubusercontent.com/cardiastudios/Tempo/refs/heads/main/media/gd_camal/reception.webp", alt:"Illustrated canal-side wedding dinner"}
+    {src:"https://www.cardiastudios.com/media/living-paris/album-1.webp", alt:"Wedding album photo 1"},
+    {src:"https://www.cardiastudios.com/media/living-paris/album-2.webp", alt:"Wedding album photo 2"},
+    {src:"https://www.cardiastudios.com/media/living-paris/album-3.webp", alt:"Wedding album photo 3"}
   ],
   giftMessage: "Your presence is the greatest gift. If you wish to contribute, please use one of the accounts below.",
   accounts: [["Whish Money", "xxxxx"], ["Bank account", "xxxx"]],
@@ -425,7 +428,51 @@ addEventListener('resize',size);size();
 
 const panels=$$('.p'),N=panels.length;
 by('track').style.height=((N-1)*100+100)+'vh';
-const maxScroll=()=>document.documentElement.scrollHeight-innerHeight;
+const scrollRoot=()=>document.scrollingElement||document.documentElement;
+const maxScroll=()=>Math.max(0,scrollRoot().scrollHeight-scrollRoot().clientHeight);
+const clampScroll=y=>Math.max(0,Math.min(maxScroll(),y));
+// Touch navigation explicitly drives the same scroll position as the desktop wheel.
+// Leave dialogs, controls and genuinely scrollable text panels to native scrolling.
+let sailTouch=null;
+const touchBlocked=()=>document.body.classList.contains('locked')||!!document.querySelector('dialog[open]');
+const touchScrollY=()=>scrollRoot().scrollTop;
+document.addEventListener('touchstart',e=>{
+  sailTouch=null;
+  if(touchBlocked()||e.touches.length!==1)return;
+  const target=e.target;
+  if(target.closest('button,a,input,textarea,select,label,dialog,#dots,#gate'))return;
+  const panel=target.closest('.p');
+  if(panel&&panel.scrollHeight>panel.clientHeight+2)return;
+  const t=e.touches[0];
+  sailTouch={id:t.identifier,x:t.clientX,y:t.clientY,start:touchScrollY(),delta:0,active:false};
+},{passive:true});
+document.addEventListener('touchmove',e=>{
+  if(!sailTouch||touchBlocked()||e.touches.length!==1){sailTouch=null;return;}
+  const t=e.touches[0],dy=sailTouch.y-t.clientY,dx=sailTouch.x-t.clientX;
+  if(t.identifier!==sailTouch.id)return;
+  if(!sailTouch.active){
+    if(Math.abs(dx)>12&&Math.abs(dx)>Math.abs(dy)){sailTouch=null;return;}
+    if(Math.abs(dy)<8)return;
+    sailTouch.active=true;
+  }
+  if(e.cancelable)e.preventDefault();
+  sailTouch.delta=dy;
+  scrollTo(0,clampScroll(sailTouch.start+dy*1.65));
+},{passive:false});
+document.addEventListener('touchend',e=>{
+  if(!sailTouch)return;
+  const g=sailTouch;sailTouch=null;
+  if(!g.active||touchBlocked())return;
+  const step=maxScroll()/(N-1);
+  if(!step)return;
+  let chapter=Math.round(touchScrollY()/step);
+  // A deliberate short swipe advances at least one chapter from a resting dot.
+  const startChapter=Math.round(g.start/step);
+  if(Math.abs(g.delta)>45&&Math.abs(g.start/step-startChapter)<.15&&chapter===startChapter)
+    chapter+=Math.sign(g.delta);
+  scrollTo({top:clampScroll(chapter*step),behavior:still?'instant':'smooth'});
+},{passive:true});
+document.addEventListener('touchcancel',()=>{sailTouch=null},{passive:true});
 const dots=panels.map((panel,i)=>{const b=element('button');b.type='button';b.setAttribute('aria-label',panel.dataset.chapter);
 b.onclick=()=>scrollTo({top:maxScroll()*i/(N-1),behavior:still?'instant':'smooth'});by('dots').append(b);return b});
 
@@ -446,7 +493,7 @@ function releaseLanterns(){const t=performance.now();for(let i=0;i<16;i++)lanter
 by('rsvp-dialog').addEventListener('close',()=>{if(lanternDue){lanternDue=false;releaseLanterns()}});
 
 function frame(ms){const T=still?0:ms/1000;
-const max=maxScroll(),tp=max>0?scrollY/max:0;p+=(tp-p)*.08;
+const max=maxScroll(),tp=max>0?Math.max(0,Math.min(1,scrollRoot().scrollTop/max)):0;p+=(tp-p)*.08;
 x.setTransform(1,0,0,1,0,0);x.fillStyle='#141a2b';x.fillRect(0,0,cv.width,cv.height);
 x.setTransform(d*s,0,0,d*s,d*ox,d*oy);x.save();x.beginPath();x.rect(0,0,W,H);x.clip();
 if(bg.complete)x.drawImage(bg,0,0);
@@ -485,7 +532,7 @@ const playMusic=()=>music.play().catch(()=>{});
 const showSound=()=>{sound.setAttribute('aria-pressed',!music.paused);sound.setAttribute('aria-label',music.paused?'Play music':'Pause music')};
 music.addEventListener('playing',showSound);music.addEventListener('pause',showSound);
 sound.onclick=()=>music.paused?playMusic():music.pause();
-by('go').onclick=()=>{sound.hidden=false;playMusic();lit=performance.now();by('gate').classList.add('off');setTimeout(()=>{document.body.classList.remove('locked');by('hint').hidden=false;by('dots').hidden=false},still?0:3200)};
+by('go').onclick=()=>{sound.hidden=false;playMusic();lit=performance.now();by('gate').classList.add('off');setTimeout(()=>{document.body.classList.remove('locked');by('hint').textContent=matchMedia('(pointer:coarse)').matches?'swipe up to sail ↑':'scroll to sail ↓';by('hint').hidden=false;by('dots').hidden=false},still?0:3200)};
 </script>
 </body>
 </html>
