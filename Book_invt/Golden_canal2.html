@@ -168,10 +168,10 @@ dialog input:not([type=radio]),dialog textarea{width:100%;font:500 17px var(--se
 /* ===== Edit this block for each couple. These are sample wedding details. ===== */
 const RSVP_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbzSs_cUnM9Su_Q5Z4fFMWFV5JKVJqF6l_NG_ulTrkpP39ncxUoG8snT5iR4ixZ78RB-/exec";
 const wedding = {
-  names: ["Léa", "Adam"],
+  names: ["Céline", "Charbel"],
   ceremonyStart: "2027-06-12T16:00:00+02:00",
   dateLabel: "Saturday, 12 June 2027",
-  welcome: "Join us in Strasbourg for our vows, dinner by the water, and dancing under the lanterns.",
+  welcome: "Join us in Byblos, Lebanon for our vows, dinner by the water, and dancing under the lanterns.",
   programme: [
     ["16:00", "Wedding ceremony"],
     ["17:30", "Drinks by the canal"],
@@ -180,8 +180,8 @@ const wedding = {
     ["23:00", "Dancing until we capsize"]
   ],
   venues: [
-    {kind:"Ceremony", name:"La Maison du Canal", time:"16:00", address:"Quai des Bateliers, Strasbourg", mapUrl:"https://www.google.com/maps/search/?api=1&query=Quai+des+Bateliers+Strasbourg"},
-    {kind:"Reception", name:"The Lantern Room", time:"19:00", address:"Petite France, Strasbourg", mapUrl:"https://www.google.com/maps/search/?api=1&query=Petite+France+Strasbourg"}
+    {kind:"Ceremony", name:"Saint John the Baptist Church", time:"16:00", address:"Old Town, Byblos, Lebanon", mapUrl:"https://www.google.com/maps/search/?api=1&query=Saint+John+the+Baptist+Church+Byblos+Lebanon"},
+    {kind:"Reception", name:"The Harbour Terrace", time:"19:00", address:"Byblos Harbour, Lebanon", mapUrl:"https://www.google.com/maps/search/?api=1&query=Byblos+Harbour+Lebanon"}
   ],
   album: [
     {src:"https://www.cardiastudios.com/media/living-paris/album-1.webp", alt:"Wedding album photo 1"},
@@ -192,7 +192,7 @@ const wedding = {
   accounts: [["Whish Money", "xxxxx"], ["Bank account", "xxxx"]],
   rsvp: {deadline:"15 May 2027", endpoint:RSVP_SCRIPT_URL, event:"", maxGuests:20},
   music: "https://www.cardiastudios.com/media/Ratatouille2.mp3",
-  closing: "With love, Léa & Adam"
+  closing: "With love, Céline & Charbel"
 };
 
 const by = id => document.getElementById(id);
@@ -536,3 +536,4 @@ by('go').onclick=()=>{sound.hidden=false;playMusic();lit=performance.now();by('g
 </script>
 </body>
 </html>
+                                                                                                                                        
