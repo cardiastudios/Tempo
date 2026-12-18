@@ -86,21 +86,39 @@ dialog input:not([type=radio]),dialog textarea{width:100%;font:500 17px var(--se
 @media(max-width:680px){#rsvp-dialog{width:100%;height:100%;max-width:none;max-height:none;margin:0;border-radius:0}}
 @media(max-height:700px){.p{padding-top:22px;border-radius:70px 70px 6px 6px;font-size:17px}.p h2{font-size:33px}.calendar{line-height:22px;font-size:14px}.calendar .wedding-day{width:22px}.mosaic img{aspect-ratio:1}#cd b{font-size:20px}}
 /* text on the night-glass panels */
+.p{padding-top:46px}.p h2{padding:0 12px;font-size:min(44px,11.5vw);line-height:1.15}
+@media(max-height:700px){.p{padding-top:30px}.p h2{font-size:34px}}
 .p h2{color:#f6d38e;font-size:44px}.p h3{color:#f6d38e;font-weight:700}.p i{color:#f9e0ad}.p p{font-weight:600}
 .p .eyebrow,.p small{color:#f3e3c4;font-weight:700}.p .big{color:#fff}
 .calendar .weekday{color:#f0cf8a;font-weight:700}.timeline time{color:#f6d38e;font-weight:700}.timeline li,.venue,dl div,footer{border-color:rgb(230 189 112/.5)}
 .venue a{color:#f9e0ad;font-weight:700}dt{color:#f0cf8a;font-weight:700}.p .credit{color:#fff7e8}
 #cd b{color:#fff}
+/* loader: shown until the painting, sprites, fonts, music and photos are ready */
+#loader{position:fixed;inset:0;z-index:8;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;background:radial-gradient(circle at 50% 42%,#2b2c55,#141530 70%);color:#f6e7c8;transition:opacity .9s,visibility .9s;text-align:center;padding:20px}
+#loader.done{opacity:0;visibility:hidden}
+#loader svg{width:78px;height:auto;animation:float 3s ease-in-out infinite;filter:drop-shadow(0 0 18px rgb(255 170 90/.45))}
+@keyframes float{50%{transform:translateY(-12px) rotate(2deg)}}
+#loader p{margin:0;font:italic 500 20px var(--serif);letter-spacing:.04em}
+.loadbar{width:min(220px,60vw);height:3px;border-radius:3px;background:rgb(230 189 112/.22);overflow:hidden}
+.loadbar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#e6bd70,#ffd99a);box-shadow:0 0 10px #e6bd70;transition:width .35s}
+#loadpct{font:600 13px var(--serif);letter-spacing:.2em;color:#e6bd70}
+#go{transition:opacity .6s}#go:disabled{opacity:0}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style>
 </head>
 <body class="locked">
 <canvas id="c" aria-hidden="true"></canvas>
 <div id="track"></div>
+<div id="loader" role="status" aria-live="polite">
+ <svg viewBox="0 0 60 84" aria-hidden="true"><path d="M30 2C14 2 3 14 3 29c0 13 10 22 17 31h20c7-9 17-18 17-31C57 14 46 2 30 2Z" fill="#c4512f" stroke="#3b2420" stroke-width="2"/><path d="M30 2c-8 0-13 12-13 27 0 13 5 22 7 31M30 2c8 0 13 12 13 27 0 13-5 22-7 31M30 2v58" fill="none" stroke="#f0a35c" stroke-width="2"/><path d="M20 60l4 10M40 60l-4 10" stroke="#3b2420" stroke-width="1.5"/><rect x="23" y="70" width="14" height="11" rx="2" fill="#a8743f" stroke="#3b2420" stroke-width="1.5"/></svg>
+ <p>Preparing your invitation…</p>
+ <div class="loadbar"><i id="loadfill"></i></div>
+ <span id="loadpct">0%</span>
+</div>
 <div id="gate">
  <p>Once upon a time, above a sleepy little town…</p>
  <h1 data-couple></h1>
- <button class="button glow" id="go">Light the burner</button>
+ <button class="button glow" id="go" disabled>Light the burner</button>
 </div>
 
 <main>
@@ -673,8 +691,19 @@ const playMusic=()=>music.play().catch(()=>{});
 const showSound=()=>{sound.setAttribute('aria-pressed',!music.paused);sound.setAttribute('aria-label',music.paused?'Play music':'Pause music')};
 music.addEventListener('playing',showSound);music.addEventListener('pause',showSound);
 sound.onclick=()=>music.paused?playMusic():music.pause();
-by('go').onclick=()=>{sound.hidden=false;playMusic();lit=performance.now();ignite(lit,2600);bal.nextBurn=lit+9000;by('gate').classList.add('off');
+by('go').onclick=()=>{if(!ready)return;sound.hidden=false;playMusic();lit=performance.now();ignite(lit,2600);bal.nextBurn=lit+9000;by('gate').classList.add('off');
   setTimeout(()=>{document.body.classList.remove('locked');{const touch=matchMedia('(pointer:coarse)').matches;by('hint-fly').textContent=touch?'← swipe left and right to fly → · tap or drag the balloon':'scroll or use ← → to fly · tap or drag the balloon'}by('hint').hidden=false;by('dots').hidden=false},still?0:3400)};
+/* loader: wait for everything the opening needs; never wait forever */
+let ready=false;
+{const within=(job,ms)=>Promise.race([Promise.resolve(job).catch(()=>{}),new Promise(r=>setTimeout(r,ms))]);
+ const imageReady=i=>i.decode?i.decode():new Promise(r=>{i.onload=i.onerror=r});
+ const photo=src=>new Promise(r=>{const i=new Image;i.onload=i.onerror=r;i.src=src});
+ const musicReady=new Promise(r=>{if(music.readyState>=3)return r();for(const ev of ['canplaythrough','loadeddata','error'])music.addEventListener(ev,r,{once:true});music.load()});
+ const jobs=[within(imageReady(bg),20000),within(imageReady(BAL),20000),...boats.map(b=>within(imageReady(b.img),20000)),
+   within(document.fonts&&document.fonts.ready,6000),within(musicReady,9000),...wedding.album.map(a=>within(photo(a.src),9000))];
+ let n=0;const show=()=>{const pc=Math.round(100*n/jobs.length);by('loadfill').style.width=pc+'%';by('loadpct').textContent=pc+'%'};
+ jobs.forEach(j=>j.then(()=>{n++;show()}));
+ Promise.all(jobs).then(()=>new Promise(r=>setTimeout(r,450))).then(()=>{ready=true;by('loader').classList.add('done');by('go').disabled=false;by('go').focus({preventScroll:true})})}
 </script>
 </body>
 </html>
